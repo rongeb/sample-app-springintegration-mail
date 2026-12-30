@@ -11,10 +11,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
 
-import javax.mail.*;
-import javax.mail.internet.MimeBodyPart;
-import javax.mail.internet.MimeMessage;
-import javax.mail.internet.MimeMultipart;
+import jakarta.mail.*;
+import jakarta.mail.internet.MimeBodyPart;
+import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
 import java.io.*;
 import java.util.*;
 
@@ -28,49 +28,52 @@ public class MimeMessageProcessor {
 
     public void extractAndProcessMessage(final MimeMessage message) {
         try {
-            String messageId = message.getMessageID();
-            List<AttachmentDto> attachmentDtos = new ArrayList<>(0);
-
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            message.writeTo(output);
-            String messageRaw = output.toString();
-
-            MailMessageDto mailMessageDto = new MailMessageDto(messageId, messageRaw);
-            if(!ObjectUtils.isEmpty(message)) {
-
-                if(StringUtils.isNotBlank(mailMessageDto.getSender())) {
-                    mailMessageDto.setSender(message.getSender().toString());
-                } else if(!ObjectUtils.isEmpty(message.getFrom()) && message.getFrom().length > 0){
-                    mailMessageDto.setSender(message.getFrom()[0].toString());
-                }
-                if(StringUtils.isNotBlank(message.getSubject())) {
-                    mailMessageDto.setSubject(message.getSubject());
-                }
-
-                Address[] recipientsTo = message.getRecipients(Message.RecipientType.TO);
-                mailMessageDto.getRecipientsToSet().addAll(this.getRecipients(recipientsTo));
-                Address[] recipientsCc = message.getRecipients(Message.RecipientType.CC);
-                mailMessageDto.getRecipientsCcSet().addAll(this.getRecipients(recipientsCc));
-                Address[] recipientsBcc = message.getRecipients(Message.RecipientType.BCC);
-                mailMessageDto.getRecipientsBccSet().addAll(this.getRecipients(recipientsBcc));
-
-                mailMessageDto.setEmailDate(message.getReceivedDate());
-
-                if (message.isMimeType("text/plain")) {
-                    mailMessageDto.setBody(handleText(message.getContent()));
-                } else if (message.isMimeType("text/html")) {
-                    mailMessageDto.setBody(handleHtml(message.getContent()));
-                } else if (message.isMimeType("multipart/*")) {
-                    mailMessageDto.setBody(handleTextFromMimeMultipart((MimeMultipart) message.getContent()));
-                    attachmentDtos = this.handleAttachments((MimeMultipart) message.getContent());
-                }
-
-                doWhateverYouWant(attachmentDtos);
-            }
-
+            MailMessageDto mailMessageDto = extractMessage(message);
+            doWhateverYouWant(mailMessageDto.getAttachments());
         } catch (Exception e) {
             log.warn("Error on processing message {}", e.getLocalizedMessage());
         }
+    }
+
+    MailMessageDto extractMessage(final MimeMessage message) throws MessagingException, IOException {
+        String messageId = message.getMessageID();
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        message.writeTo(output);
+        String messageRaw = output.toString();
+
+        MailMessageDto mailMessageDto = new MailMessageDto(messageId, messageRaw);
+        if(!ObjectUtils.isEmpty(message)) {
+
+            if(StringUtils.isNotBlank(mailMessageDto.getSender())) {
+                mailMessageDto.setSender(message.getSender().toString());
+            } else if(!ObjectUtils.isEmpty(message.getFrom()) && message.getFrom().length > 0){
+                mailMessageDto.setSender(message.getFrom()[0].toString());
+            }
+            if(StringUtils.isNotBlank(message.getSubject())) {
+                mailMessageDto.setSubject(message.getSubject());
+            }
+
+            Address[] recipientsTo = message.getRecipients(Message.RecipientType.TO);
+            mailMessageDto.getRecipientsToSet().addAll(this.getRecipients(recipientsTo));
+            Address[] recipientsCc = message.getRecipients(Message.RecipientType.CC);
+            mailMessageDto.getRecipientsCcSet().addAll(this.getRecipients(recipientsCc));
+            Address[] recipientsBcc = message.getRecipients(Message.RecipientType.BCC);
+            mailMessageDto.getRecipientsBccSet().addAll(this.getRecipients(recipientsBcc));
+
+            mailMessageDto.setEmailDate(message.getReceivedDate());
+
+            if (message.isMimeType("text/plain")) {
+                mailMessageDto.setBody(handleText(message.getContent()));
+            } else if (message.isMimeType("text/html")) {
+                mailMessageDto.setBody(handleHtml(message.getContent()));
+            } else if (message.isMimeType("multipart/*")) {
+                mailMessageDto.setBody(handleTextFromMimeMultipart((MimeMultipart) message.getContent()));
+                mailMessageDto.setAttachments(this.handleAttachments((MimeMultipart) message.getContent()));
+            }
+        }
+
+        return mailMessageDto;
     }
 
     private void doWhateverYouWant(final List<AttachmentDto> attachmentDtos) {

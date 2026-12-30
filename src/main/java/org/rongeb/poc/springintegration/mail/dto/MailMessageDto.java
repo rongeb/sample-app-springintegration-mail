@@ -1,5 +1,6 @@
 package org.rongeb.poc.springintegration.mail.dto;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
@@ -22,7 +23,7 @@ public class MailMessageDto {
     private String bodyStripped;
     private String body;
     private Date emailDate;
-    private List<AttachmentDto> attachments;
+    private List<AttachmentDto> attachments = new ArrayList<>();
 
     public String getMessageId() {
         return messageId;

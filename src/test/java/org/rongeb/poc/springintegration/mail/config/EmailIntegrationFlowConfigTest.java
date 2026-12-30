@@ -18,7 +18,6 @@ import org.springframework.integration.channel.QueueChannel;
 import org.springframework.integration.config.EnableIntegration;
 import org.springframework.integration.core.MessageSource;
 import org.springframework.integration.dsl.IntegrationFlow;
-import org.springframework.integration.dsl.IntegrationFlows;
 import org.springframework.integration.dsl.MessageChannels;
 import org.springframework.integration.mail.MailReceivingMessageSource;
 import org.springframework.integration.mail.Pop3MailReceiver;
@@ -29,13 +28,13 @@ import org.springframework.messaging.PollableChannel;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-import javax.mail.Flags;
-import javax.mail.Folder;
-import javax.mail.internet.MimeMessage;
-import javax.mail.search.AndTerm;
-import javax.mail.search.FlagTerm;
-import javax.mail.search.NotTerm;
-import javax.mail.search.SearchTerm;
+import jakarta.mail.Flags;
+import jakarta.mail.Folder;
+import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.search.AndTerm;
+import jakarta.mail.search.FlagTerm;
+import jakarta.mail.search.NotTerm;
+import jakarta.mail.search.SearchTerm;
 
 import java.io.Closeable;
 import java.util.Properties;
@@ -74,13 +73,13 @@ public class EmailIntegrationFlowConfigTest {
     public void testImap() throws Exception {
         MimeMessage mimeMessage =
                 GreenMailUtil.createTextEmail("Foo <foo@bar>", "Bar <bar@baz>", "Test Email", "<div>foo</div>", mailServer.getImap().getServerSetup());
-        mimeMessage.setRecipients(javax.mail.Message.RecipientType.CC, "a@b, c@d");
-        mimeMessage.setRecipients(javax.mail.Message.RecipientType.BCC, "e@f, g@h");
+        mimeMessage.setRecipients(jakarta.mail.Message.RecipientType.CC, "a@b, c@d");
+        mimeMessage.setRecipients(jakarta.mail.Message.RecipientType.BCC, "e@f, g@h");
         mailServer.getManagers().getUserManager().getUser("imapuser").deliver(mimeMessage);
         Message<?> message = this.imapChannel.receive(10000);
         assertThat(message).isNotNull();
         MimeMessage mm = (MimeMessage) message.getPayload();
-        assertThat(mm.getRecipients(javax.mail.Message.RecipientType.TO)[0].toString()).isEqualTo("Foo <foo@bar>");
+        assertThat(mm.getRecipients(jakarta.mail.Message.RecipientType.TO)[0].toString()).isEqualTo("Foo <foo@bar>");
         assertThat(mm.getFrom()[0].toString()).isEqualTo("Bar <bar@baz>");
         assertThat(mm.getSubject()).isEqualTo("Test Email");
         assertThat(mm.getContent()).isEqualTo("<div>foo</div>");
@@ -93,15 +92,15 @@ public class EmailIntegrationFlowConfigTest {
     public void testPop3() throws Exception {
         MimeMessage mimeMessage =
                 GreenMailUtil.createTextEmail("Foo <foo@bar>", "Bar <bar@baz>, Bar2 <bar2@baz>", "Test Email", "foo\r\n", mailServer.getPop3().getServerSetup());
-        mimeMessage.setRecipients(javax.mail.Message.RecipientType.CC, "a@b, c@d");
-        mimeMessage.setRecipients(javax.mail.Message.RecipientType.BCC, "e@f, g@h");
+        mimeMessage.setRecipients(jakarta.mail.Message.RecipientType.CC, "a@b, c@d");
+        mimeMessage.setRecipients(jakarta.mail.Message.RecipientType.BCC, "e@f, g@h");
         mailServer.getManagers().getUserManager().getUser("popuser").deliver(mimeMessage);
 
         Message<?> message = this.pop3Channel.receive(10000);
         assertThat(message).isNotNull();
         MimeMessage mm = (MimeMessage) message.getPayload();
         MessageHeaders headers = message.getHeaders();
-        assertThat(mm.getRecipients(javax.mail.Message.RecipientType.TO)[0].toString()).isEqualTo("Foo <foo@bar>");
+        assertThat(mm.getRecipients(jakarta.mail.Message.RecipientType.TO)[0].toString()).isEqualTo("Foo <foo@bar>");
         assertThat(mm.getFrom()[0].toString()).isEqualTo("Bar <bar@baz>");
         assertThat(mm.getSubject()).isEqualTo("Test Email");
         assertThat(mm.getContent()).isEqualTo("foo\r\n");
@@ -133,7 +132,7 @@ public class EmailIntegrationFlowConfigTest {
 
         @Bean
         public IntegrationFlow imapMailFlow() {
-            return IntegrationFlows
+            return IntegrationFlow
                     .from(Mail.imapInboundAdapter("imap://imapuser:pw@localhost:" + mailServer.getImap().getPort() + "/INBOX")
                             .searchTermStrategy(this::fromAndNotSeenTerm)
                             .userFlag("pocImapMailFlow")

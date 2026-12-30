@@ -12,20 +12,18 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.integration.annotation.InboundChannelAdapter;
 import org.springframework.integration.annotation.Poller;
 import org.springframework.integration.annotation.ServiceActivator;
-import org.springframework.integration.channel.QueueChannel;
+import org.springframework.integration.channel.DirectChannel;
 import org.springframework.integration.config.EnableIntegration;
 import org.springframework.integration.core.MessageSource;
 import org.springframework.integration.dsl.IntegrationFlow;
-import org.springframework.integration.dsl.IntegrationFlows;
-import org.springframework.integration.dsl.MessageChannels;
 import org.springframework.integration.mail.MailReceivingMessageSource;
 import org.springframework.integration.mail.Pop3MailReceiver;
 import org.springframework.integration.mail.dsl.Mail;
 import org.springframework.integration.mail.support.DefaultMailHeaderMapper;
 import org.springframework.integration.mapping.HeaderMapper;
-import org.springframework.messaging.PollableChannel;
+import org.springframework.messaging.MessageChannel;
 
-import javax.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMessage;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.Properties;
@@ -45,8 +43,8 @@ public class EmailIntegrationFlowConfig {
     @Value("${is.mail.debug}")
     private String IS_MAIL_DEBUG = "true";
 
-    @Value("#{new Integer('${first.email.server.port}')}")
-    private Integer IMAP_PORT;
+    @Value("${first.email.server.port}")
+    private int IMAP_PORT;
 
     @Value("${first.email.user.credential}")
     private String IMAP_CREDENTIAL_USER;
@@ -57,12 +55,12 @@ public class EmailIntegrationFlowConfig {
     @Value("${first.email.host}")
     private String IMAP_HOST;
 
-    @Value("#{new Integer('${first.email.polling.delay}')}")
-    private Integer IMAP_POLL_DELAY;
+    @Value("${first.email.polling.delay}")
+    private int IMAP_POLL_DELAY;
 
 
-    @Value("#{new Integer('${second.email.server.port}')}")
-    private Integer IMAP_PORT_2;
+    @Value("${second.email.server.port}")
+    private int IMAP_PORT_2;
 
     @Value("${second.email.user.credential}")
     private String IMAP_CREDENTIAL_USER_2;
@@ -73,12 +71,12 @@ public class EmailIntegrationFlowConfig {
     @Value("${second.email.host}")
     private String IMAP_HOST_2;
 
-    @Value("#{new Integer('${second.email.polling.delay}')}")
-    private Integer IMAP_POLL_DELAY_2;
+    @Value("${second.email.polling.delay}")
+    private int IMAP_POLL_DELAY_2;
 
 
-    @Value("#{new Integer('${third.email.server.port}')}")
-    private Integer POP_PORT;
+    @Value("${third.email.server.port}")
+    private int POP_PORT;
 
     @Value("${third.email.user.credential}")
     private String POP_CREDENTIAL_USER;
@@ -100,10 +98,24 @@ public class EmailIntegrationFlowConfig {
         return javaMailProperties;
     }
 
+    /*
+     * Direct channels: a mail must be handled before the next poll, because a poll that finds
+     * no new mail closes the folder shared with the mails already received.
+     */
+    @Bean
+    public MessageChannel imapChannelOne() {
+        return new DirectChannel();
+    }
+
+    @Bean
+    public MessageChannel imapChannelTwo() {
+        return new DirectChannel();
+    }
+
     @Bean
     public IntegrationFlow imapMailFlowOne() throws UnsupportedEncodingException {
 
-        return IntegrationFlows
+        return IntegrationFlow
                 .from(Mail.imapInboundAdapter("imap://" + URLEncoder.encode(IMAP_CREDENTIAL_USER, "UTF-8") + ":" + IMAP_CREDENTIAL_PWD + "@" + IMAP_HOST + ":" + IMAP_PORT + "/INBOX")
                         .searchTermStrategy(unreadSearchTermStrategy)
                         .userFlag("pocImapMailFlowOne")
@@ -113,14 +125,14 @@ public class EmailIntegrationFlowConfig {
                         .autoCloseFolder(false)
                         .javaMailProperties(imap4JavaMailProperties()), e -> e.autoStartup(true)
                         .poller(p -> p.fixedDelay(IMAP_POLL_DELAY)))
-                .channel(MessageChannels.queue("imapChannelOne"))
+                .channel(imapChannelOne())
                 .get();
     }
 
     @Bean
     public IntegrationFlow imapMailFlowTwo() throws UnsupportedEncodingException {
 
-        return IntegrationFlows
+        return IntegrationFlow
                 .from(Mail.imapInboundAdapter("imap://" + URLEncoder.encode(IMAP_CREDENTIAL_USER_2, "UTF-8") + ":" + IMAP_CREDENTIAL_PWD_2 + "@" + IMAP_HOST_2 + ":" + IMAP_PORT_2 + "/INBOX")
                         .searchTermStrategy(unreadSearchTermStrategy)
                         .userFlag("pocImapMailFlowTwo")
@@ -130,7 +142,7 @@ public class EmailIntegrationFlowConfig {
                         .maxFetchSize(1)
                         .javaMailProperties(imap4JavaMailProperties()), e -> e.autoStartup(true)
                         .poller(p -> p.fixedDelay(IMAP_POLL_DELAY_2)))
-                .channel(MessageChannels.queue("imapChannelTwo"))
+                .channel(imapChannelTwo())
                 .get();
     }
 
@@ -153,8 +165,8 @@ public class EmailIntegrationFlowConfig {
 
 
     @Bean
-    public PollableChannel pop3Channel() {
-        return new QueueChannel();
+    public MessageChannel pop3Channel() {
+        return new DirectChannel();
     }
 
     private Properties pop3JavaMailProperties() {
@@ -164,7 +176,7 @@ public class EmailIntegrationFlowConfig {
         javaMailProperties.setProperty(MAIL_DEBUG, IS_MAIL_DEBUG);
         javaMailProperties.put("mail.pop3.ssl.enable", true);
         javaMailProperties.setProperty("mail.pop3.socketFactory.class", "javax.net.ssl.SSLSocketFactory");
-        javaMailProperties.setProperty("mail.pop3.socketFactory.port", POP_PORT.toString());
+        javaMailProperties.setProperty("mail.pop3.socketFactory.port", String.valueOf(POP_PORT));
         return javaMailProperties;
     }
 

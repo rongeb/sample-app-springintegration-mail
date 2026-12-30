@@ -8,8 +8,8 @@ import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageHandler;
 import org.springframework.messaging.MessagingException;
 
-import javax.mail.Flags;
-import javax.mail.internet.MimeMessage;
+import jakarta.mail.Flags;
+import jakarta.mail.internet.MimeMessage;
 import java.io.Closeable;
 import java.io.IOException;
 
@@ -40,7 +40,7 @@ public class MimeMailMessagePop3Handler implements MessageHandler {
                     log.error(e.getMessage());
                 }
             }
-        } catch (javax.mail.MessagingException e) {
+        } catch (jakarta.mail.MessagingException e) {
            log.error(e.getMessage());
         }
 

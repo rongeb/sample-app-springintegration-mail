@@ -3,12 +3,12 @@ package org.rongeb.poc.springintegration.mail.config.searchtermstrategy;
 import org.springframework.integration.mail.SearchTermStrategy;
 import org.springframework.stereotype.Component;
 
-import javax.mail.Flags;
-import javax.mail.Folder;
-import javax.mail.search.AndTerm;
-import javax.mail.search.FlagTerm;
-import javax.mail.search.NotTerm;
-import javax.mail.search.SearchTerm;
+import jakarta.mail.Flags;
+import jakarta.mail.Folder;
+import jakarta.mail.search.AndTerm;
+import jakarta.mail.search.FlagTerm;
+import jakarta.mail.search.NotTerm;
+import jakarta.mail.search.SearchTerm;
 
 @Component
 public class UnreadSearchTermStrategy implements SearchTermStrategy {
